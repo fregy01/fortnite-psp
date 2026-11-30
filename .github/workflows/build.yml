@@ -1,7 +1,14 @@
 name: build
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
-  b:
+  build:
     runs-on: ubuntu-latest
     container: pspdev/pspdev
     steps:
@@ -11,3 +18,27 @@ jobs:
         with:
           name: EBOOT
           path: EBOOT.PBP
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: EBOOT
+      - name: Pack
+        run: |
+          mkdir -p PSP/GAME/BattleRoyalePSP
+          cp EBOOT.PBP PSP/GAME/BattleRoyalePSP/
+          zip -r BattleRoyalePSP.zip PSP
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Battle Royale PSP build ${{ github.run_number }}
+          body: |
+            Fan-made battle royale for PSP homebrew (custom firmware required).
+            Download EBOOT.PBP and put it in PSP/GAME/BattleRoyalePSP/ on the Memory Stick,
+            or unpack BattleRoyalePSP.zip into the root of the card.
+          files: |
+            EBOOT.PBP
+            BattleRoyalePSP.zip
